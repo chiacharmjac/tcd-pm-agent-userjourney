@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TCDPMAgent — User Journey v2.0</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --teal-light: #E1F5EE; --teal-mid: #1D9E75; --teal-dark: #085041;
+    --purple-light: #EEEDFE; --purple-mid: #534AB7; --purple-dark: #3C3489;
+    --amber-light: #FAEEDA; --amber-mid: #BA7517; --amber-dark: #633806;
+    --blue-light: #E6F1FB; --blue-mid: #185FA5; --blue-dark: #0C447C;
+    --coral-light: #FAECE7; --coral-mid: #993C1D; --coral-dark: #712B13;
+    --green-light: #EAF3DE; --green-mid: #3B6D11; --green-dark: #27500A;
+    --gray-light: #F1EFE8; --gray-mid: #5F5E5A; --gray-dark: #444441;
+    --bg: #FAFAF8; --surface: #FFFFFF; --border: #E5E3DC;
+    --text: #1C1C1A; --text-muted: #6B6A66;
+    --radius: 10px; --radius-lg: 16px;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 40px 24px; }
+  header { text-align: center; margin-bottom: 32px; }
+  .badge { display: inline-block; font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; background: var(--teal-light); color: var(--teal-dark); border: 1px solid var(--teal-mid); border-radius: 20px; padding: 4px 14px; margin-bottom: 6px; }
+  .version-badge { display: inline-block; font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; background: var(--amber-light); color: var(--amber-dark); border: 1px solid var(--amber-mid); border-radius: 20px; padding: 4px 14px; margin-bottom: 6px; margin-left: 6px; }
+  header h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); margin-bottom: 8px; }
+  header p { font-size: 14px; color: var(--text-muted); }
+  .changelog { max-width: 780px; margin: 0 auto 36px; background: var(--amber-light); border: 1px solid var(--amber-mid); border-radius: var(--radius-lg); padding: 16px 22px; }
+  .changelog-title { font-size: 11px; font-weight: 600; color: var(--amber-dark); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 10px; }
+  .changelog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px; }
+  .changelog-item { font-size: 12px; color: var(--amber-dark); display: flex; align-items: center; gap: 6px; font-family: 'DM Mono', monospace; }
+  .flow { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .node { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 22px; width: 100%; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.07); }
+  .card-label { font-size: 10px; font-family: 'DM Mono', monospace; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px; }
+  .card-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .card-sub { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+  .c-teal { background: var(--teal-light); border-color: var(--teal-mid); }
+  .c-teal .card-label, .c-teal .card-title { color: var(--teal-dark); }
+  .c-purple { background: var(--purple-light); border-color: var(--purple-mid); }
+  .c-purple .card-label, .c-purple .card-title { color: var(--purple-dark); }
+  .c-amber { background: var(--amber-light); border-color: var(--amber-mid); }
+  .c-amber .card-label, .c-amber .card-title { color: var(--amber-dark); }
+  .connector { width: 2px; height: 32px; background: var(--border); position: relative; }
+  .connector::after { content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--border); }
+  .connector-label { font-size: 11px; color: var(--text-muted); font-family: 'DM Mono', monospace; margin: 4px 0; text-align: center; }
+  .commands-section { width: 100%; }
+  .section-label { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; text-align: center; }
+  .commands-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; margin-bottom: 10px; }
+  .cmd-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 12px; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; text-align: center; }
+  .cmd-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+  .cmd-name { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+  .cmd-desc { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+  .cmd-teal { border-top: 3px solid var(--teal-mid); } .cmd-teal .cmd-name { color: var(--teal-dark); }
+  .cmd-blue { border-top: 3px solid var(--blue-mid); } .cmd-blue .cmd-name { color: #0C447C; }
+  .cmd-purple { border-top: 3px solid var(--purple-mid); } .cmd-purple .cmd-name { color: var(--purple-dark); }
+  .cmd-coral { border-top: 3px solid var(--coral-mid); } .cmd-coral .cmd-name { color: var(--coral-dark); }
+  .cmd-green { border-top: 3px solid var(--green-mid); } .cmd-green .cmd-name { color: var(--green-dark); }
+  .cmd-amber { border-top: 3px solid var(--amber-mid); } .cmd-amber .cmd-name { color: var(--amber-dark); }
+  .new-tag { display: inline-block; font-size: 9px; font-weight: 600; padding: 1px 6px; border-radius: 20px; background: var(--teal-light); color: var(--teal-dark); border: 1px solid var(--teal-mid); text-transform: uppercase; letter-spacing: 0.05em; vertical-align: middle; margin-left: 3px; }
+  .updated-tag { display: inline-block; font-size: 9px; font-weight: 600; padding: 1px 6px; border-radius: 20px; background: var(--amber-light); color: var(--amber-dark); border: 1px solid var(--amber-mid); text-transform: uppercase; letter-spacing: 0.05em; vertical-align: middle; margin-left: 3px; }
+  .prompt { font-family: 'DM Mono', monospace; font-size: 12px; background: #F4F3EF; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text-muted); margin-top: 8px; display: block; width: 100%; }
+  .detail-panel { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-top: 8px; width: 100%; animation: slideDown 0.2s ease; }
+  .detail-panel.open { display: block; }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .detail-title { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .output-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: var(--gray-light); color: var(--gray-dark); border: 1px solid var(--border); }
+  .projects-bar { background: var(--purple-light); border: 1px solid var(--purple-mid); border-radius: var(--radius-lg); padding: 16px 22px; width: 100%; cursor: pointer; transition: transform 0.15s; }
+  .projects-bar:hover { transform: translateY(-2px); }
+  .projects-title { font-size: 14px; font-weight: 600; color: var(--purple-dark); margin-bottom: 10px; }
+  .projects-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .project-chip { font-size: 11px; background: white; border: 1px solid var(--purple-mid); color: var(--purple-dark); border-radius: var(--radius); padding: 8px 12px; display: flex; align-items: center; gap: 6px; font-family: 'DM Mono', monospace; }
+  .rag-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .notion-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 22px; width: 100%; display: flex; align-items: center; gap: 14px; }
+  .notion-icon { width: 32px; height: 32px; background: #1C1C1A; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .notion-text { flex: 1; }
+  .notion-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .notion-sub { font-size: 12px; color: var(--text-muted); }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal-mid); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  .dashboard-bar { background: var(--blue-light); border: 1px solid var(--blue-mid); border-radius: var(--radius-lg); padding: 16px 22px; width: 100%; cursor: pointer; transition: transform 0.15s; }
+  .dashboard-bar:hover { transform: translateY(-2px); }
+  .dashboard-title { font-size: 14px; font-weight: 600; color: var(--blue-dark); margin-bottom: 4px; }
+  .dashboard-sub { font-size: 12px; color: var(--blue-dark); opacity: 0.8; margin-bottom: 12px; }
+  .dashboard-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .dashboard-item { background: white; border: 1px solid var(--blue-mid); border-radius: var(--radius); padding: 10px 12px; }
+  .dashboard-item-title { font-size: 12px; font-weight: 600; color: var(--blue-dark); margin-bottom: 4px; }
+  .dashboard-item-sub { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+  .nl-bar { background: var(--purple-light); border: 1px solid var(--purple-mid); border-radius: var(--radius-lg); padding: 14px 22px; width: 100%; }
+  .nl-title { font-size: 14px; font-weight: 600; color: var(--purple-dark); margin-bottom: 6px; }
+  .nl-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nl-chip { font-family: 'DM Mono', monospace; font-size: 11px; background: white; border: 1px solid var(--purple-mid); color: var(--purple-dark); border-radius: 20px; padding: 3px 10px; }
+  .loop-bar { background: var(--amber-light); border: 1px solid var(--amber-mid); border-radius: var(--radius-lg); padding: 14px 22px; width: 100%; text-align: center; }
+  .loop-title { font-size: 14px; font-weight: 600; color: var(--amber-dark); margin-bottom: 4px; }
+  .loop-sub { font-size: 12px; color: var(--amber-mid); font-family: 'DM Mono', monospace; }
+  footer { text-align: center; margin-top: 48px; font-size: 12px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+  @media (max-width: 500px) { .commands-grid { grid-template-columns: repeat(2, 1fr); } header h1 { font-size: 22px; } .dashboard-grid, .projects-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">TCDPMAgent · Telegram Bot</div>
+  <div class="version-badge">v2.0 · Apr 2026</div>
+  <h1>User Journey</h1>
+  <p>How you can interact with TCDPMAgent bot — click any node to explore</p>
+</header>
+
+<div class="changelog">
+  <div class="changelog-title">What's new in v2.0</div>
+  <div class="changelog-grid">
+    <div class="changelog-item">✦ /tasks renamed to /toptasks</div>
+    <div class="changelog-item">✦ /status renamed to /summary</div>
+    <div class="changelog-item">✦ /help renamed to /helpme</div>
+    <div class="changelog-item">✦ Multi-project capability added</div>
+    <div class="changelog-item">✦ Project Health Dashboard in Notion</div>
+    <div class="changelog-item">✦ Project name shown on each task</div>
+  </div>
+</div>
+
+<div class="flow">
+
+  <!-- Step 1 -->
+  <div class="node" style="max-width:400px;">
+    <div class="card c-teal" onclick="toggle('detail-start')">
+      <div class="card-label">Step 1 — Start</div>
+      <div class="card-title">Open Telegram</div>
+      <div class="card-sub">Search @TCDPMAgent_bot and send /start</div>
+    </div>
+    <div class="detail-panel" id="detail-start">
+      <div class="detail-title">What happens</div>
+      <div class="prompt">/start</div>
+      <div class="output-tags">
+        <span class="tag">Bot greets you</span>
+        <span class="tag">Confirms your identity</span>
+        <span class="tag">Ready for commands</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector"></div>
+
+  <!-- Step 2 -->
+  <div class="node" style="max-width:400px;">
+    <div class="card c-purple" onclick="toggle('detail-setup')">
+      <div class="card-label">Step 2 — First time only</div>
+      <div class="card-title">Configure the agent</div>
+      <div class="card-sub">Set your name, timezone, preferences and connect Notion</div>
+    </div>
+    <div class="detail-panel" id="detail-setup">
+      <div class="detail-title">What you tell it</div>
+      <div class="prompt">You are TCDPMAgent. I'm Charmaine, your admin. My timezone is SGT.</div>
+      <div class="output-tags">
+        <span class="tag">SOUL.md saved</span>
+        <span class="tag">Notion connected</span>
+        <span class="tag">Preferences stored</span>
+        <span class="tag">Projects database linked</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector"></div>
+
+  <!-- Multi-project -->
+  <div class="node">
+    <div class="projects-bar" onclick="toggle('detail-projects')">
+      <div class="projects-title">Sample: 4 projects tracked in Notion</div>
+      <div class="projects-grid">
+        <div class="project-chip"><div class="rag-dot" style="background:#1D9E75;"></div>SPAC</div>
+        <div class="project-chip"><div class="rag-dot" style="background:#1D9E75;"></div>Modernisation Governance</div>
+        <div class="project-chip"><div class="rag-dot" style="background:#BA7517;"></div>TCDPMAgent Prototype</div>
+        <div class="project-chip"><div class="rag-dot" style="background:#BA7517;"></div>Strategic Supplier Framework</div>
+      </div>
+    </div>
+    <div class="detail-panel" id="detail-projects">
+      <div class="detail-title">Multi-project capability</div>
+      <div class="output-tags">
+        <span class="tag">Each task linked to a project</span>
+        <span class="tag">Project shown on /toptasks</span>
+        <span class="tag">Per-project sprint boards</span>
+        <span class="tag">RAG auto-calculated by Notion formula</span>
+        <span class="tag">% Complete via Notion Rollup</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector"></div>
+  <div class="connector-label">Every day ↓</div>
+  <div style="height:8px;"></div>
+
+  <!-- Commands -->
+  <div class="commands-section">
+    <div class="section-label">Step 3 — Choose a command</div>
+    <div class="commands-grid">
+
+      <div class="cmd-card cmd-teal" onclick="toggle('detail-brief')">
+        <div class="cmd-name">/brief</div>
+        <div class="cmd-desc">Morning brief for today</div>
+      </div>
+
+      <div class="cmd-card cmd-blue" onclick="toggle('detail-toptasks')">
+        <div class="cmd-name">/toptasks</div>
+        <div class="cmd-desc">Top 3 urgent tasks <span class="updated-tag">Updated</span></div>
+      </div>
+
+      <div class="cmd-card cmd-purple" onclick="toggle('detail-summary')">
+        <div class="cmd-name">/summary</div>
+        <div class="cmd-desc">Full project summary <span class="updated-tag">Updated</span></div>
+      </div>
+
+      <div class="cmd-card cmd-coral" onclick="toggle('detail-roadblock')">
+        <div class="cmd-name">/roadblock</div>
+        <div class="cmd-desc">Log and flag a blocker</div>
+      </div>
+
+      <div class="cmd-card cmd-green" onclick="toggle('detail-wellness')">
+        <div class="cmd-name">/wellness</div>
+        <div class="cmd-desc">Daily burnout tip</div>
+      </div>
+
+      <div class="cmd-card cmd-amber" onclick="toggle('detail-eod')">
+        <div class="cmd-name">/eod</div>
+        <div class="cmd-desc">End of day summary</div>
+      </div>
+
+    </div>
+
+    <!-- Detail panels -->
+    <div class="detail-panel" id="detail-brief">
+      <div class="detail-title">/brief — example prompt</div>
+      <div class="prompt">Run my morning brief for today</div>
+      <div class="detail-title" style="margin-top:12px;">Bot returns</div>
+      <div class="output-tags">
+        <span class="tag">What's new</span>
+        <span class="tag">What's next</span>
+        <span class="tag">What needs your action</span>
+        <span class="tag">Wellness tip</span>
+        <span class="tag">Sorted by urgency</span>
+      </div>
+    </div>
+
+    <div class="detail-panel" id="detail-toptasks">
+      <div class="detail-title">/toptasks — example prompt</div>
+      <div class="prompt">/toptasks</div>
+      <div class="detail-title" style="margin-top:12px;">Bot returns</div>
+      <div class="output-tags">
+        <span class="tag">Ranked by priority then due date</span>
+        <span class="tag">Project name shown</span>
+        <span class="tag">Status shown</span>
+        <span class="tag">Live from Notion</span>
+      </div>
+    </div>
+
+    <div class="detail-panel" id="detail-summary">
+      <div class="detail-title">/summary — example prompt</div>
+      <div class="prompt">/summary</div>
+      <div class="detail-title" style="margin-top:12px;">Bot returns — per project</div>
+      <div class="output-tags">
+        <span class="tag">🟢 🟡 🔴 RAG status</span>
+        <span class="tag">% Complete (auto)</span>
+        <span class="tag">✅ Completed count</span>
+        <span class="tag">🔄 In Progress count</span>
+        <span class="tag">⏳ Not Started count</span>
+        <span class="tag">🚧 Blocked count</span>
+        <span class="tag">Live from Notion</span>
+      </div>
+    </div>
+
+    <div class="detail-panel" id="detail-roadblock">
+      <div class="detail-title">/roadblock — example prompt</div>
+      <div class="prompt">/roadblock</div>
+      <div class="detail-title" style="margin-top:12px;">Bot asks → you describe → Bot actions</div>
+      <div class="output-tags">
+        <span class="tag">Asks which task is blocked</span>
+        <span class="tag">Status set to Blocked in Notion</span>
+        <span class="tag">[BLOCKED] prefix added to task</span>
+        <span class="tag">Comment logged in Notion</span>
+        <span class="tag">Bot monitors for resolution</span>
+      </div>
+    </div>
+
+    <div class="detail-panel" id="detail-wellness">
+      <div class="detail-title">/wellness — example prompt</div>
+      <div class="prompt">/wellness</div>
+      <div class="detail-title" style="margin-top:12px;">Bot returns</div>
+      <div class="output-tags">
+        <span class="tag">Rest</span>
+        <span class="tag">Boundaries</span>
+        <span class="tag">Movement</span>
+        <span class="tag">Mindfulness</span>
+        <span class="tag">Celebrate wins</span>
+      </div>
+    </div>
+
+    <div class="detail-panel" id="detail-eod">
+      <div class="detail-title">/eod — example prompt</div>
+      <div class="prompt">/eod</div>
+      <div class="detail-title" style="margin-top:12px;">Bot returns</div>
+      <div class="output-tags">
+        <span class="tag">Today's wins</span>
+        <span class="tag">Focus for tomorrow</span>
+        <span class="tag">Wellness sign-off</span>
+        <span class="tag">Notion synced</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="connector"></div>
+
+  <!-- Notion sync -->
+  <div class="node">
+    <div class="notion-bar">
+      <div class="notion-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4.5 3h15a1.5 1.5 0 011.5 1.5v15a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 19.5v-15A1.5 1.5 0 014.5 3zm2 3v12h3V6h-3zm5 0v12h3V6h-3zm5 0v12h2V6h-2z"/>
+        </svg>
+      </div>
+      <div class="notion-text">
+        <div class="notion-title">Notion syncs automatically</div>
+        <div class="notion-sub">Tasks, projects, RAG status and % complete — all live, no manual refresh needed</div>
+      </div>
+      <div class="sync-dot"></div>
+    </div>
+  </div>
+
+  <div class="connector"></div>
+
+  <!-- Project Health Dashboard -->
+  <div class="node">
+    <div class="dashboard-bar" onclick="toggle('detail-dashboard')">
+      <div class="dashboard-title">📊 Project Health Dashboard <span class="new-tag">New</span></div>
+      <div class="dashboard-sub">Live in Notion — auto-updates when tasks change</div>
+      <div class="dashboard-grid">
+        <div class="dashboard-item">
+          <div class="dashboard-item-title">Health Scorecard</div>
+          <div class="dashboard-item-sub">RAG status · % Complete · Owner · Due date · Priority per project</div>
+        </div>
+        <div class="dashboard-item">
+          <div class="dashboard-item-title">Sprint Boards</div>
+          <div class="dashboard-item-sub">Kanban per project · Not Started · In Progress · Done · Blocked</div>
+        </div>
+      </div>
+    </div>
+    <div class="detail-panel" id="detail-dashboard">
+      <div class="detail-title">How it works</div>
+      <div class="output-tags">
+        <span class="tag">Gallery view in Notion</span>
+        <span class="tag">RAG auto-calculated by formula</span>
+        <span class="tag">% Complete via Rollup</span>
+        <span class="tag">Sprint board per project</span>
+        <span class="tag">Updates instantly on task change</span>
+        <span class="tag">No manual refresh needed</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector"></div>
+
+  <!-- Natural language -->
+  <div class="node">
+    <div class="nl-bar">
+      <div class="nl-title">Or just type naturally — no commands needed</div>
+      <div class="nl-examples">
+        <span class="nl-chip">Add task: [name] to [project]</span>
+        <span class="nl-chip">Mark [task] as done</span>
+        <span class="nl-chip">What's overdue?</span>
+        <span class="nl-chip">Any blockers this week?</span>
+        <span class="nl-chip">Prepare agenda for [meeting]</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="connector"></div>
+
+  <!-- Daily loop -->
+  <div class="node">
+    <div class="loop-bar">
+      <div class="loop-title">Repeat daily ↻</div>
+      <div class="loop-sub">/brief → /toptasks → ad-hoc → /eod → /wellness</div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  TCDPMAgent v2.0 · Built on OpenClaw · Google Cloud VM · Notion · April 2026
+</footer>
+
+<script>
+function toggle(id) {
+  const panel = document.getElementById(id);
+  const isOpen = panel.classList.contains('open');
+  document.querySelectorAll('.detail-panel').forEach(p => p.classList.remove('open'));
+  if (!isOpen) panel.classList.add('open');
+}
+</script>
+
+</body>
+</html>
